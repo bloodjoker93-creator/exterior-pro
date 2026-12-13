@@ -1,0 +1,14 @@
+import {validateCatalog,diffCatalog} from './catalog-core.mjs';
+const a=[{id:'test',maker:'TEST',redistribution:true,commercial:true,evidence:'fixture',hosts:['example.com']}];
+const p={maker:'TEST',sku:'1',name:'fixture',source:'https://example.com/item',date:'2026-12-14',approvalId:'test'};
+const assert=(x)=>{if(!x)throw Error('test failed')};
+const rejects=(f)=>{let rejected=false;try{f()}catch{rejected=true}assert(rejected)};
+const old=validateCatalog({products:[p]},a);
+rejects(()=>validateCatalog({products:[p]},[]));
+rejects(()=>validateCatalog({products:[p,p]},a));
+rejects(()=>validateCatalog({products:[{...p,priceYen:100}]},a));
+rejects(()=>validateCatalog({products:[{...p,source:'https://evil.example/item'}]},a));
+rejects(()=>validateCatalog({products:[{...p,date:'2026-02-30'}]},a));
+assert(diffCatalog(old,[]).missing.length===1);
+assert(diffCatalog(old,validateCatalog({products:[{...p,name:'changed'}]},a)).changed[0].fields[0]==='name');
+assert(diffCatalog(old,old).changed.length===0);
