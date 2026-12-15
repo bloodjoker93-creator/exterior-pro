@@ -27,7 +27,7 @@ export function diffCatalog(previous,next) {
   const old=new Map(previous.map(p=>[p.id,p])), current=new Map(next.map(p=>[p.id,p]));
   const added=[],changed=[],missing=[];
   const keys=['name','category','priceYen','taxType','salesUnit','priceRegion','priceEffective','lifeStatus','discontinuedDate','spec','source','catalog','manual'];
-  for(const p of next){const before=old.get(p.id);if(!before)added.push(p.id);else {const fields=keys.filter(k=>!sameValue(before[k]??null,p[k]??null));if(fields.length)changed.push({id:p.id,fields});}}
+  for(const p of next){const before=old.get(p.id);if(!before)added.push(p.id);else {const fields=keys.filter(k=>!sameValue(before[k]??null,p[k]??null));if(fields.length)changed.push({id:p.id,fields,details:fields.map(field=>({field,before:before[field]??null,after:p[field]??null}))});}}
   for(const p of previous)if(!current.has(p.id))missing.push(p.id);
   return {added,changed,missing}; // Missing is NOT discontinued.
 }
