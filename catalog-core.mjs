@@ -16,11 +16,18 @@ export function validateCatalog(doc, approvals) {
     return {...p,id};
   });
 }
+function sameValue(a,b) {
+  if(a===b) return true;
+  if(a==null || b==null || typeof a!=='object' || typeof b!=='object') return false;
+  if(Array.isArray(a)!==Array.isArray(b)) return false;
+  const ak=Object.keys(a), bk=Object.keys(b);
+  return ak.length===bk.length && ak.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&sameValue(a[k],b[k]));
+}
 export function diffCatalog(previous,next) {
   const old=new Map(previous.map(p=>[p.id,p])), current=new Map(next.map(p=>[p.id,p]));
   const added=[],changed=[],missing=[];
   const keys=['name','category','priceYen','taxType','salesUnit','priceRegion','priceEffective','lifeStatus','discontinuedDate','spec','source','catalog','manual'];
-  for(const p of next){const before=old.get(p.id);if(!before)added.push(p.id);else {const fields=keys.filter(k=>(before[k]??null)!==(p[k]??null));if(fields.length)changed.push({id:p.id,fields});}}
+  for(const p of next){const before=old.get(p.id);if(!before)added.push(p.id);else {const fields=keys.filter(k=>!sameValue(before[k]??null,p[k]??null));if(fields.length)changed.push({id:p.id,fields});}}
   for(const p of previous)if(!current.has(p.id))missing.push(p.id);
   return {added,changed,missing}; // Missing is NOT discontinued.
 }
