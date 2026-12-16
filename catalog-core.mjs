@@ -1,3 +1,6 @@
+function validCalendarDate(s) {
+  return typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
+}
 // Pure catalog validation and diff; no network access or manufacturer data.
 export function validateCatalog(doc, approvals) {
   if (!doc || !Array.isArray(doc.products) || doc.products.length > 100000) throw Error('Invalid catalog');
@@ -11,6 +14,7 @@ export function validateCatalog(doc, approvals) {
       const u=new URL(p[k]); if(u.protocol!=='https:' || u.username || u.password || !a.hosts.includes(u.hostname)) throw Error('Unapproved URL');
     }
     if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !Number.isFinite(Date.parse(p.date)) || new Date(p.date).toISOString().slice(0,10)!==p.date) throw Error('Invalid date');
+    for(const k of ['priceEffective','discontinuedDate']) if(p[k]!=null && !validCalendarDate(p[k])) throw Error('Invalid '+k);
     if(p.priceYen!=null && (!Number.isSafeInteger(p.priceYen)||p.priceYen<0||!['税込','税別'].includes(p.taxType)||!p.salesUnit||!p.priceRegion||!p.priceEffective)) throw Error('Invalid price conditions');
     const id=JSON.stringify([p.maker,p.sku]); if(ids.has(id)) throw Error('Duplicate SKU'); ids.add(id);
     return {...p,id};
