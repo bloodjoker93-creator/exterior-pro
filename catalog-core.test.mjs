@@ -12,3 +12,14 @@ rejects(()=>validateCatalog({products:[{...p,date:'2026-02-30'}]},a));
 assert(diffCatalog(old,[]).missing.length===1);
 assert(diffCatalog(old,validateCatalog({products:[{...p,name:'changed'}]},a)).changed[0].fields[0]==='name');
 assert(diffCatalog(old,old).changed.length===0);
+
+const priced={...p,priceYen:100,taxType:'税別',salesUnit:'個',priceRegion:'TEST',priceEffective:'2026-12-14'};
+const before=validateCatalog({products:[priced]},a);
+const after=validateCatalog({products:[{...priced,priceYen:120,priceEffective:'2027-03-23'}]},a);
+assert(diffCatalog(before,after).changed[0].details.some(d=>d.field==='priceYen'&&d.before===100&&d.after===120));
+assert(diffCatalog(before,after).changed[0].fields.includes('priceEffective'));
+assert(diffCatalog(before,[]).missing[0]===before[0].id);
+rejects(()=>validateCatalog({products:[{...priced,priceEffective:'2027-02-30'}]},a));
+rejects(()=>validateCatalog({products:[{...priced,priceYen:-1}]},a));
+rejects(()=>validateCatalog({products:[{...p,manual:'https://evil.example/manual'}]},a));
+assert(diffCatalog(validateCatalog({products:[{...p,spec:{a:1,b:2}}]},a),validateCatalog({products:[{...p,spec:{b:2,a:1}}]},a)).changed.length===0);
