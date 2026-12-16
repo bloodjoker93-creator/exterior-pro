@@ -1,0 +1,25 @@
+name: Catalog regression tests
+on:
+  push:
+    paths:
+      - 'catalog-core.mjs'
+      - 'catalog-core.test.mjs'
+      - '.github/workflows/catalog-tests.yml'
+  pull_request:
+    paths:
+      - 'catalog-core.mjs'
+      - 'catalog-core.test.mjs'
+      - '.github/workflows/catalog-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test catalog-core.test.mjs
