@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateCatalog,diffCatalog} from '../catalog-core.mjs';
+const approvals=[{id:'fixture',maker:'TEST',redistribution:true,commercial:true,evidence:'synthetic test only',hosts:['example.invalid']}];
+const p={maker:'TEST',sku:'A',name:'Fixture',source:'https://example.invalid/a',date:'2026-12-19',approvalId:'fixture',priceYen:100,taxType:'税別',salesUnit:'個',priceRegion:'全国',priceEffective:'2026-12-19'};
+const validate=(...products)=>validateCatalog({products},approvals);
+test('valid and empty catalogs',()=>{assert.equal(validate(p).length,1);assert.deepEqual(validate(),[]);});
+test('reject unapproved source',()=>assert.throws(()=>validate({...p,approvalId:'missing'})));
+test('reject unsafe links',()=>{for(const source of ['http://example.invalid/a','https://evil.invalid/a','https://user@example.invalid/a'])assert.throws(()=>validate({...p,source}));});
+test('reject duplicate SKU',()=>assert.throws(()=>validate(p,p)));
+test('reject invalid calendar dates',()=>{for(const key of ['date','priceEffective','discontinuedDate'])assert.throws(()=>validate({...p,[key]:'2026-02-30'}));});
+test('reject incomplete price conditions',()=>assert.throws(()=>validate({...p,taxType:''})));
+test('price changes and missing items',()=>{const old=validate(p,{...p,sku:'B'});const next=validate({...p,priceYen:200});const d=diffCatalog(old,next);assert.equal(d.changed[0].details[0].before,100);assert.equal(d.changed[0].details[0].after,200);assert.equal(d.missing.length,1);});
+test('unknown price remains unknown',()=>assert.equal(validate({...p,priceYen:null})[0].priceYen,null));
