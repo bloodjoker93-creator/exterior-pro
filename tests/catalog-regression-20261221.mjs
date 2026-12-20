@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {validateCatalog,diffCatalog} from '../catalog-core.mjs';
+const a=[{id:'test',maker:'TEST',redistribution:true,commercial:true,evidence:'synthetic fixture',hosts:['example.com']}];
+const p={maker:'TEST',sku:'001',name:'Fixture',source:'https://example.com/item',date:'2026-12-21',approvalId:'test'};
+const v=(products)=>validateCatalog({products},a);
+assert.throws(()=>v([{...p,approvalId:'unknown'}]));
+assert.throws(()=>v([{...p,source:'https://example.com.evil.invalid/'}]));
+assert.throws(()=>v([{...p,date:'2026-02-30'}]));
+assert.throws(()=>v([p,p]));
+assert.throws(()=>v([{...p,priceYen:100}]));
+const old=v([p]), next=v([{...p,priceYen:100,taxType:'税別',salesUnit:'個',priceRegion:'test',priceEffective:'2027-01-01'}]);
+assert.ok(diffCatalog(old,next).changed[0].fields.includes('priceYen'));
+assert.deepEqual(diffCatalog(old,[]).missing,[old[0].id]);
+assert.deepEqual(diffCatalog(v([{...p,spec:{a:1,b:2}}]),v([{...p,spec:{b:2,a:1}}])).changed,[]);
+console.log('8 regression checks passed');
