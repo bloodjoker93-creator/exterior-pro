@@ -20,3 +20,9 @@ test('material calculation: 5 x 4 m, 100 mm, 10% allowance',()=>{const {by}=boot
 test('register, search and favorite',()=>{const {by,storage}=boot();by('maker').value='TEST';by('name').value='Sample';by('sku').value='ABC123';by('product').handlers.submit({preventDefault(){}});assert.equal(JSON.parse(storage.get('exterior-pro-products-v1')).length,1);by('query').value='abc123';by('query').handlers.input();assert.equal(by('products').children.length,1);const item=by('products').children[0];item.children.find(x=>x.textContent==='☆ お気に入り').onclick();assert.equal(JSON.parse(storage.get('exterior-pro-products-v1'))[0].fav,true);by('query').value='not-found';by('query').handlers.input();assert.equal(by('products').children.length,0);});
 
 test('multiple estimate rows: add, calculate, remove and invalid input',()=>{const {by}=boot();const root=by('estimateRows');assert.equal(root.children.length,1);by('addEstimateRow').onclick();assert.equal(root.children.length,2);const submit=()=>by('multiEstimate').handlers.submit({preventDefault(){}});[[2,1000],[3,500]].forEach((values,i)=>root.children[i].querySelectorAll('input[type=number]').forEach((input,j)=>input.valueAsNumber=values[j]));submit();assert.match(by('multiResult').textContent,/税込 3,850円/);root.children[1].querySelector('button').onclick();assert.equal(root.children.length,1);submit();assert.match(by('multiResult').textContent,/税込 2,200円/);root.children[0].querySelectorAll('input[type=number]')[1].valueAsNumber=NaN;submit();assert.match(by('multiResult').textContent,/入力値を確認/);});
+
+// Keep catalog regression coverage in the existing CI entrypoint.
+test('catalog safety regression suite',()=>{
+ const {execFileSync}=require('node:child_process');
+ execFileSync(process.execPath,['--test',path.join(root,'tests/catalog-safety-20261222.mjs')],{stdio:'inherit'});
+});
